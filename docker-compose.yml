@@ -1,0 +1,20 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      # SQLite database lives outside the container so it survives rebuilds
+      - db-data:/data
+      # Uploaded cabin images also need to persist
+      - uploads:/app/public/uploads
+    env_file:
+      - .env
+    environment:
+      # Override DATABASE_URL to point at the persistent volume
+      - DATABASE_URL=file:/data/aspond.db
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  uploads:

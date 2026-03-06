@@ -1,0 +1,26 @@
+# Dependencies (re-installed inside Docker)
+node_modules
+
+# Next.js build output
+.next
+
+# Local database files
+prisma/*.db
+prisma/*.db-journal
+
+# Local environment overrides (secrets must come from env vars / Docker secrets)
+.env
+.env.local
+.env.*.local
+
+# Uploaded files (mounted as a volume at runtime)
+public/uploads
+
+# Version control
+.git
+.gitignore
+
+# Editor / OS artefacts
+.DS_Store
+*.swp
+*.swo

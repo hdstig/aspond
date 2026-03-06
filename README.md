@@ -57,6 +57,48 @@ Byt desse før appen vert teken i bruk utover lokal utvikling.
 - `prisma/`: schema, migrasjonar og seed-script
 - `public/demo/`: enkle demoillustrasjonar for seed-data
 
+## Docker
+
+### Køyre med Docker Compose (tilrådd for produksjon)
+
+```bash
+# Bygg og start
+docker compose up --build -d
+
+# Vis loggar
+docker compose logs -f
+
+# Stopp
+docker compose down
+```
+
+Appen køyrer på [http://localhost:3000](http://localhost:3000).
+
+Databasefila og opplasta bilete ligg i Docker-voluma `db-data` og `uploads`, og
+overlever container-ombygg.
+
+### Miljøvariablar i Docker
+
+`docker-compose.yml` les `DATABASE_URL` og `AUTH_SECRET` frå ei `.env`-fil (sjå
+`.env.example`). Verdiane nedanfor vert overstyrt av compose-fila:
+
+| Variabel | Standardverdi i Docker |
+|---|---|
+| `DATABASE_URL` | `file:/data/aspond.db` (persistent volum) |
+| `PORT` | `3000` |
+
+### Bygge imaget åleine
+
+```bash
+docker build -t aspond .
+docker run -p 3000:3000 \
+  -v aspond-db:/data \
+  -v aspond-uploads:/app/public/uploads \
+  -e DATABASE_URL=file:/data/aspond.db \
+  -e AUTH_SECRET=hemmeleg \
+  aspond
+```
+
 ## Vidare arbeid
 
 - Flytte bilete frå lokal disk til sky-lagring for produksjon
