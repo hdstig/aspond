@@ -11,18 +11,13 @@ import {
   type CabinFormState,
   type CabinFormValues,
 } from "@/lib/cabin-form";
+import { getDictionary, type AppLanguage } from "@/lib/i18n";
 import { ASPOND_CENTER } from "@/lib/site-config";
 
 const AdminPositionPicker = dynamic(
   () => import("@/components/admin-position-picker").then((module) => module.AdminPositionPicker),
   {
     ssr: false,
-    loading: () => (
-      <div className="map-loading admin-map-loading">
-        <h3>Kartveljaren lastar</h3>
-        <p>Du kan snart klikke i kartet eller dra markøren for å setje posisjonen.</p>
-      </div>
-    ),
   },
 );
 
@@ -60,9 +55,11 @@ function truncateText(value: string, maxLength: number) {
 function FieldLabel({
   children,
   required,
+  requiredText,
 }: {
   children: React.ReactNode;
   required?: boolean;
+  requiredText: string;
 }) {
   return (
     <span className="field-label">
@@ -72,7 +69,7 @@ function FieldLabel({
           <span aria-hidden="true" className="required-mark">
             *
           </span>
-          <span className="sr-only"> påkravd</span>
+          <span className="sr-only"> {requiredText}</span>
         </>
       ) : null}
     </span>
@@ -98,14 +95,17 @@ function FieldError({
 }
 
 export function AdminCabinForm({
+  language,
   values,
   submitLabel,
   formAction,
 }: {
+  language: AppLanguage;
   values: CabinFormValues;
   submitLabel: string;
   formAction: AdminCabinFormAction;
 }) {
+  const dictionary = getDictionary(language);
   const formKeyPrefix = useId().replace(/:/g, "");
   const [state, submitAction, isPending] = useActionState(
     formAction,
@@ -117,6 +117,7 @@ export function AdminCabinForm({
   const [searchResults, setSearchResults] = useState<AddressSearchResult[]>([]);
   const [searchMessage, setSearchMessage] = useState<SearchMessage | null>(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [isMapReady, setIsMapReady] = useState(false);
   const searchRequestRef = useRef(0);
 
   useEffect(() => {
@@ -124,6 +125,10 @@ export function AdminCabinForm({
     setFieldErrors(state.errors);
     setFormError(state.formError);
   }, [state]);
+
+  useEffect(() => {
+    setIsMapReady(true);
+  }, []);
 
   function fieldId(field: CabinFormField) {
     return `${formKeyPrefix}-${field}`;
@@ -192,7 +197,7 @@ export function AdminCabinForm({
     setIsSearching(true);
     setSearchMessage({
       tone: "info",
-      text: "Hentar adresseforslag frå Kartverket...",
+      text: dictionary.adminForm.searchLoading,
     });
 
     try {
@@ -207,7 +212,7 @@ export function AdminCabinForm({
       }
 
       if (!response.ok) {
-        throw new Error(payload.error ?? "Klarte ikkje å hente adresser.");
+        throw new Error(payload.error ?? dictionary.addressApi.unavailable);
       }
 
       const results = payload.results ?? [];
@@ -223,7 +228,7 @@ export function AdminCabinForm({
 
       setSearchMessage({
         tone: "success",
-        text: `${results.length} adresseforslag klare.`,
+        text: dictionary.adminForm.searchReady(results.length),
       });
       return results;
     } catch (error) {
@@ -234,7 +239,7 @@ export function AdminCabinForm({
       setSearchResults([]);
       setSearchMessage({
         tone: "error",
-        text: error instanceof Error ? error.message : "Klarte ikkje å hente adresser.",
+        text: error instanceof Error ? error.message : dictionary.addressApi.unavailable,
       });
       return [];
     } finally {
@@ -251,21 +256,21 @@ export function AdminCabinForm({
       setSearchResults([]);
       setSearchMessage({
         tone: "error",
-        text: "Skriv minst to teikn før du søkjer etter adresse.",
+        text: dictionary.adminForm.searchTooShort,
       });
       return;
     }
 
     await runAddressLookup(
-      `/api/address-search?mode=search&query=${encodeURIComponent(query)}`,
-      "Ingen adresser matcha søket ditt.",
+      `/api/address-search?mode=search&lang=${language}&query=${encodeURIComponent(query)}`,
+      dictionary.adminForm.searchEmpty,
     );
   }
 
   async function lookupNearestAddress(latitude: number, longitude: number) {
     const results = await runAddressLookup(
-      `/api/address-search?mode=reverse&lat=${latitude}&lng=${longitude}`,
-      "Fann ingen nærliggjande adresse for dette punktet.",
+      `/api/address-search?mode=reverse&lang=${language}&lat=${latitude}&lng=${longitude}`,
+      dictionary.adminForm.reverseEmpty,
     );
     const nearest = results[0];
 
@@ -280,7 +285,7 @@ export function AdminCabinForm({
     clearFieldError("address");
     setSearchMessage({
       tone: "success",
-      text: `Næraste adresse er førehandsfylt: ${nearest.label}.`,
+      text: dictionary.adminForm.reversePrefilled(nearest.label),
     });
   }
 
@@ -297,7 +302,7 @@ export function AdminCabinForm({
     clearFieldError("longitude");
     setSearchMessage({
       tone: "success",
-      text: `Adresse vald: ${result.label}.`,
+      text: dictionary.adminForm.addressSelected(result.label),
     });
   }
 
@@ -323,11 +328,11 @@ export function AdminCabinForm({
     <form action={submitAction} className="admin-form" noValidate>
       {draft.id ? <input name="id" type="hidden" value={draft.id} /> : null}
 
-      <p className="required-legend">Felt merkte med * er påkravde. Koordinatar kan skrivast manuelt.</p>
+      <p className="required-legend">{dictionary.adminForm.requiredLegend}</p>
 
       {hasErrors ? (
         <div aria-live="polite" className="field-error-summary" id={summaryId()} role="alert">
-          <strong>{formError ?? "Skjemaet har feil som må rettast."}</strong>
+          <strong>{formError ?? dictionary.adminForm.defaultErrorSummary}</strong>
           <ul>
             {Object.entries(fieldErrors).map(([field, message]) => (
               <li key={field}>
@@ -340,7 +345,9 @@ export function AdminCabinForm({
 
       <div className="admin-form-grid">
         <label className="field" htmlFor={fieldId("name")}>
-          <FieldLabel required>Hyttenamn</FieldLabel>
+          <FieldLabel required requiredText={dictionary.common.requiredField}>
+            {dictionary.adminForm.name}
+          </FieldLabel>
           <input
             aria-describedby={describedBy("name")}
             aria-invalid={fieldErrors.name ? "true" : "false"}
@@ -355,7 +362,7 @@ export function AdminCabinForm({
         </label>
 
         <label className="field" htmlFor={fieldId("slug")}>
-          <FieldLabel required>Slug</FieldLabel>
+          <FieldLabel required requiredText={dictionary.common.requiredField}>Slug</FieldLabel>
           <input
             aria-describedby={describedBy("slug")}
             aria-invalid={fieldErrors.slug ? "true" : "false"}
@@ -372,7 +379,9 @@ export function AdminCabinForm({
         </label>
 
         <div className="field field-full">
-          <FieldLabel>Adresse eller område</FieldLabel>
+          <FieldLabel requiredText={dictionary.common.requiredField}>
+            {dictionary.adminForm.address}
+          </FieldLabel>
           <div className="address-search-row">
             <input
               aria-describedby={describedBy("address", [fieldHelpId("address"), searchStatusId()])}
@@ -397,7 +406,7 @@ export function AdminCabinForm({
                 onClick={() => void handleAddressSearch()}
                 type="button"
               >
-                Søk adresse
+                {dictionary.adminForm.searchAddress}
               </button>
               <button
                 className="button button-ghost"
@@ -405,12 +414,12 @@ export function AdminCabinForm({
                 onClick={() => void lookupNearestAddress(pickerLatitude, pickerLongitude)}
                 type="button"
               >
-                Bruk valt kartpunkt
+                {dictionary.adminForm.useSelectedPoint}
               </button>
             </div>
           </div>
           <p className="field-help" id={fieldHelpId("address")}>
-            Søk i Kartverket eller klikk i kartet for å førehandsfylle næraste adresse.
+            {dictionary.adminForm.addressHelp}
           </p>
           <FieldError id={fieldErrorId("address")} message={fieldErrors.address} />
           <div
@@ -418,7 +427,7 @@ export function AdminCabinForm({
             className={`address-search-status${searchMessage ? ` is-${searchMessage.tone}` : ""}`}
             id={searchStatusId()}
           >
-            {searchMessage?.text ?? "Ingen aktive adresseoppslag."}
+            {searchMessage?.text ?? dictionary.adminForm.searchIdle}
           </div>
 
           {searchResults.length > 0 ? (
@@ -447,13 +456,15 @@ export function AdminCabinForm({
         <div className="field field-full admin-location-grid">
           <div className="admin-coordinate-grid">
             <label className="field" htmlFor={fieldId("latitude")}>
-              <FieldLabel required>Breiddegrad</FieldLabel>
+              <FieldLabel required requiredText={dictionary.common.requiredField}>
+                {dictionary.adminForm.latitude}
+              </FieldLabel>
               <input
                 aria-describedby={describedBy("latitude", [coordinateDescriptionId()])}
                 aria-invalid={fieldErrors.latitude ? "true" : "false"}
                 id={fieldId("latitude")}
                 inputMode="decimal"
-                lang="nb"
+                lang={language}
                 name="latitude"
                 onChange={(event) => updateField("latitude", event.target.value)}
                 pattern="^-?[0-9]+([.,][0-9]+)?$"
@@ -465,13 +476,15 @@ export function AdminCabinForm({
             </label>
 
             <label className="field" htmlFor={fieldId("longitude")}>
-              <FieldLabel required>Lengdegrad</FieldLabel>
+              <FieldLabel required requiredText={dictionary.common.requiredField}>
+                {dictionary.adminForm.longitude}
+              </FieldLabel>
               <input
                 aria-describedby={describedBy("longitude", [coordinateDescriptionId()])}
                 aria-invalid={fieldErrors.longitude ? "true" : "false"}
                 id={fieldId("longitude")}
                 inputMode="decimal"
-                lang="nb"
+                lang={language}
                 name="longitude"
                 onChange={(event) => updateField("longitude", event.target.value)}
                 pattern="^-?[0-9]+([.,][0-9]+)?$"
@@ -483,11 +496,11 @@ export function AdminCabinForm({
             </label>
 
             <p className="field-help" id={coordinateDescriptionId()}>
-              Klikk i kartet, dra markøren eller skriv koordinatar manuelt.
+              {dictionary.adminForm.coordinatesHelp}
             </p>
 
             <div className="admin-position-summary">
-              <strong>Vald posisjon</strong>
+              <strong>{dictionary.adminForm.selectedPosition}</strong>
               <span>
                 {formatCoordinate(pickerLatitude)}, {formatCoordinate(pickerLongitude)}
               </span>
@@ -496,20 +509,28 @@ export function AdminCabinForm({
 
           <div className="admin-map-card">
             <div className="admin-map-copy">
-              <strong>Vel posisjon i kartet</strong>
-              <p>Kartklikk oppdaterer koordinatane og prøver å finne næraste adresse automatisk.</p>
+              <strong>{dictionary.adminForm.mapTitle}</strong>
+              <p>{dictionary.adminForm.mapBody}</p>
             </div>
 
-            <AdminPositionPicker
-              latitude={pickerLatitude}
-              longitude={pickerLongitude}
-              onSelect={applyMapPosition}
-            />
+            {isMapReady ? (
+              <AdminPositionPicker
+                ariaLabel={`${dictionary.adminForm.mapTitle}. ${dictionary.adminForm.coordinatesHelp}`}
+                latitude={pickerLatitude}
+                longitude={pickerLongitude}
+                onSelect={applyMapPosition}
+              />
+            ) : (
+              <div className="map-loading admin-map-loading">
+                <h3>{dictionary.adminForm.loadingTitle}</h3>
+                <p>{dictionary.adminForm.loadingBody}</p>
+              </div>
+            )}
           </div>
         </div>
 
         <label className="field" htmlFor={fieldId("yearBuilt")}>
-          <FieldLabel>Byggeår</FieldLabel>
+          <FieldLabel requiredText={dictionary.common.requiredField}>{dictionary.adminForm.yearBuilt}</FieldLabel>
           <input
             aria-describedby={describedBy("yearBuilt")}
             aria-invalid={fieldErrors.yearBuilt ? "true" : "false"}
@@ -524,7 +545,7 @@ export function AdminCabinForm({
         </label>
 
         <label className="field" htmlFor={fieldId("sleeps")}>
-          <FieldLabel>Sengeplassar</FieldLabel>
+          <FieldLabel requiredText={dictionary.common.requiredField}>{dictionary.adminForm.sleeps}</FieldLabel>
           <input
             aria-describedby={describedBy("sleeps")}
             aria-invalid={fieldErrors.sleeps ? "true" : "false"}
@@ -539,7 +560,7 @@ export function AdminCabinForm({
         </label>
 
         <label className="field" htmlFor={fieldId("areaSqm")}>
-          <FieldLabel>Areal i m2</FieldLabel>
+          <FieldLabel requiredText={dictionary.common.requiredField}>{dictionary.adminForm.areaSqm}</FieldLabel>
           <input
             aria-describedby={describedBy("areaSqm")}
             aria-invalid={fieldErrors.areaSqm ? "true" : "false"}
@@ -554,7 +575,7 @@ export function AdminCabinForm({
         </label>
 
         <label className="field field-full" htmlFor={fieldId("shortDescription")}>
-          <FieldLabel>Kort skildring</FieldLabel>
+          <FieldLabel requiredText={dictionary.common.requiredField}>{dictionary.adminForm.shortDescription}</FieldLabel>
           <textarea
             aria-describedby={describedBy("shortDescription")}
             aria-invalid={fieldErrors.shortDescription ? "true" : "false"}
@@ -568,7 +589,7 @@ export function AdminCabinForm({
         </label>
 
         <label className="field field-full" htmlFor={fieldId("description")}>
-          <FieldLabel>Om hytta</FieldLabel>
+          <FieldLabel requiredText={dictionary.common.requiredField}>{dictionary.adminForm.description}</FieldLabel>
           <textarea
             aria-describedby={describedBy("description")}
             aria-invalid={fieldErrors.description ? "true" : "false"}
@@ -582,7 +603,7 @@ export function AdminCabinForm({
         </label>
 
         <label className="field field-full" htmlFor={fieldId("propertyInfo")}>
-          <FieldLabel>Om eigedomen</FieldLabel>
+          <FieldLabel requiredText={dictionary.common.requiredField}>{dictionary.adminForm.propertyInfo}</FieldLabel>
           <textarea
             aria-describedby={describedBy("propertyInfo")}
             aria-invalid={fieldErrors.propertyInfo ? "true" : "false"}
@@ -603,13 +624,13 @@ export function AdminCabinForm({
             onChange={(event) => updateField("isPublished", event.target.checked)}
             type="checkbox"
           />
-          <span>Publiser hytta offentleg</span>
+          <span>{dictionary.adminForm.isPublished}</span>
         </label>
       </div>
 
       <div className="admin-form-actions">
         <button aria-disabled={isPending} className="button button-primary" disabled={isPending} type="submit">
-          {isPending ? "Lagrar..." : submitLabel}
+          {isPending ? dictionary.adminForm.savePending : submitLabel}
         </button>
       </div>
     </form>

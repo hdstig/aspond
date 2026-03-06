@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 
 import Image from "next/image";
-import Link from "next/link";
 import { divIcon, type DivIcon, type LatLngExpression } from "leaflet";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 
 import { getCabinPropertyInfo, getCabinShortDescription } from "@/lib/cabin-content";
+import { getDictionary, type AppLanguage } from "@/lib/i18n";
 import { ASPOND_CENTER, ASPOND_ZOOM } from "@/lib/site-config";
 import type { CabinCard } from "@/lib/types";
 
@@ -41,16 +41,23 @@ function CabinStat({ children }: { children: React.ReactNode }) {
   return <span className="detail-pill">{children}</span>;
 }
 
-export default function IslandMap({ cabins }: { cabins: CabinCard[] }) {
+export default function IslandMap({
+  cabins,
+  language,
+}: {
+  cabins: CabinCard[];
+  language: AppLanguage;
+}) {
+  const dictionary = getDictionary(language);
   const [selectedId, setSelectedId] = useState<string | null>(cabins[0]?.id ?? null);
   const activeId = cabins.some((cabin) => cabin.id === selectedId) ? selectedId : cabins[0]?.id ?? null;
   const selectedCabin = cabins.find((cabin) => cabin.id === activeId) ?? cabins[0] ?? null;
   const center: LatLngExpression = [ASPOND_CENTER.lat, ASPOND_CENTER.lng];
   const selectedShortDescription = selectedCabin
-    ? getCabinShortDescription(selectedCabin.shortDescription)
+    ? getCabinShortDescription(selectedCabin.shortDescription, language)
     : null;
   const selectedPropertyInfo = selectedCabin
-    ? getCabinPropertyInfo(selectedCabin.propertyInfo)
+    ? getCabinPropertyInfo(selectedCabin.propertyInfo, language)
     : null;
 
   return (
@@ -76,7 +83,7 @@ export default function IslandMap({ cabins }: { cabins: CabinCard[] }) {
               <Popup>
                 <strong>{cabin.name}</strong>
                 <br />
-                {getCabinShortDescription(cabin.shortDescription)}
+                {getCabinShortDescription(cabin.shortDescription, language)}
               </Popup>
             </Marker>
           ))}
@@ -88,7 +95,7 @@ export default function IslandMap({ cabins }: { cabins: CabinCard[] }) {
           <>
             <div className="info-panel-image-wrap">
               <Image
-                alt={selectedCabin.images[0]?.altText ?? `Bilete av ${selectedCabin.name}`}
+                alt={selectedCabin.images[0]?.altText ?? dictionary.common.imageOf(selectedCabin.name)}
                 className="info-panel-image"
                 fill
                 sizes="(max-width: 980px) 100vw, 32vw"
@@ -98,21 +105,27 @@ export default function IslandMap({ cabins }: { cabins: CabinCard[] }) {
             </div>
 
             <div className="info-panel-copy">
-              <p className="eyebrow">Vald hytte</p>
+              <p className="eyebrow">{dictionary.map.selectedCabinEyebrow}</p>
               <h3>{selectedCabin.name}</h3>
               <p>{selectedShortDescription}</p>
 
               <div className="detail-pill-row">
-                {selectedCabin.yearBuilt ? <CabinStat>Bygd {selectedCabin.yearBuilt}</CabinStat> : null}
-                {selectedCabin.sleeps ? <CabinStat>Plass til {selectedCabin.sleeps}</CabinStat> : null}
-                {selectedCabin.areaSqm ? <CabinStat>{selectedCabin.areaSqm} m2</CabinStat> : null}
+                {selectedCabin.yearBuilt ? (
+                  <CabinStat>{dictionary.common.built(selectedCabin.yearBuilt)}</CabinStat>
+                ) : null}
+                {selectedCabin.sleeps ? (
+                  <CabinStat>{dictionary.common.sleeps(selectedCabin.sleeps)}</CabinStat>
+                ) : null}
+                {selectedCabin.areaSqm ? (
+                  <CabinStat>{dictionary.common.area(selectedCabin.areaSqm)}</CabinStat>
+                ) : null}
               </div>
 
               <p className="info-panel-text">{selectedPropertyInfo}</p>
 
-              <Link className="text-link" href={`/hytter/${selectedCabin.slug}`}>
-                Opne detaljside
-              </Link>
+              <a className="text-link info-panel-link" href={`/hytter/${selectedCabin.slug}`}>
+                {dictionary.common.openDetailPage}
+              </a>
             </div>
 
             <div className="mini-list">
@@ -124,15 +137,15 @@ export default function IslandMap({ cabins }: { cabins: CabinCard[] }) {
                   type="button"
                 >
                   <span>{cabin.name}</span>
-                  <small>{cabin.address ?? "Aspond"}</small>
+                  <small>{cabin.address ?? dictionary.common.addressFallback}</small>
                 </button>
               ))}
             </div>
           </>
         ) : (
           <div className="empty-state">
-            <h3>Ingen hytter å vise</h3>
-            <p>Legg inn hytter i adminområdet for å fylle kartet.</p>
+            <h3>{dictionary.map.noCabinsTitle}</h3>
+            <p>{dictionary.map.noCabinsBody}</p>
           </div>
         )}
       </aside>

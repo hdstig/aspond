@@ -46,10 +46,12 @@ function PositionSync({ position }: { position: LatLngExpression }) {
 }
 
 export function AdminPositionPicker({
+  ariaLabel,
   latitude,
   longitude,
   onSelect,
 }: {
+  ariaLabel: string;
   latitude: number;
   longitude: number;
   onSelect: (latitude: number, longitude: number) => void;
@@ -59,7 +61,7 @@ export function AdminPositionPicker({
 
   return (
     <MapContainer
-      aria-label="Kart for posisjonsval. Du kan også skrive koordinatar manuelt i felta ved sida av kartet."
+      aria-label={ariaLabel}
       center={position}
       className="admin-position-map"
       scrollWheelZoom

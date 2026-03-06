@@ -4,6 +4,7 @@ import {
   normalizeKartverketAddress,
   type KartverketAddress,
 } from "@/lib/address-search";
+import { getDictionary, normalizeLanguage } from "@/lib/i18n";
 
 const KARTVERKET_BASE_URL = "https://ws.geonorge.no/adresser/v1";
 
@@ -49,6 +50,8 @@ function normalizeResponse(payload: KartverketResponse) {
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
+  const language = normalizeLanguage(url.searchParams.get("lang"));
+  const messages = getDictionary(language).addressApi;
   const mode = url.searchParams.get("mode") ?? "search";
 
   try {
@@ -57,7 +60,7 @@ export async function GET(request: Request) {
       const longitude = Number.parseFloat(url.searchParams.get("lng") ?? "");
 
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-        return jsonError("Mangar gyldige koordinatar for oppslag.", 400);
+        return jsonError(messages.invalidCoordinates, 400);
       }
 
       const payload = await fetchKartverket(
@@ -77,7 +80,7 @@ export async function GET(request: Request) {
     const query = url.searchParams.get("query")?.trim() ?? "";
 
     if (query.length < 2) {
-      return jsonError("Skriv minst to teikn for å søkje etter adresse.", 400);
+      return jsonError(messages.searchTooShort, 400);
     }
 
     const payload = await fetchKartverket(
@@ -91,6 +94,6 @@ export async function GET(request: Request) {
       results: normalizeResponse(payload),
     });
   } catch {
-    return jsonError("Klarte ikkje å hente adresser frå Kartverket akkurat no.", 502);
+    return jsonError(messages.unavailable, 502);
   }
 }

@@ -1,7 +1,10 @@
 import { redirect } from "next/navigation";
 
 import { loginAction } from "@/app/admin/actions";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { getCurrentAdmin } from "@/lib/auth";
+import { getDictionary } from "@/lib/i18n";
+import { getPreferredLanguage } from "@/lib/i18n-server";
 
 type LoginPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -12,6 +15,8 @@ function getMessageValue(value: string | string[] | undefined) {
 }
 
 export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
+  const language = await getPreferredLanguage();
+  const dictionary = getDictionary(language);
   const admin = await getCurrentAdmin();
 
   if (admin) {
@@ -25,15 +30,17 @@ export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
   return (
     <main className="auth-shell">
       <section className="auth-card">
-        <div>
-          <p className="eyebrow">Admin</p>
-          <h1>Logg inn</h1>
-          <p className="auth-copy">
-            Berre administratorar kan leggje til eller endre informasjon om hyttene.
-          </p>
+        <div className="page-toolbar page-toolbar-compact">
+          <LanguageSwitcher label={dictionary.languageSwitcher.label} language={language} />
         </div>
 
-        <p className="required-legend">Felt merkte med * er påkravde.</p>
+        <div>
+          <p className="eyebrow">{dictionary.adminLogin.eyebrow}</p>
+          <h1>{dictionary.adminLogin.title}</h1>
+          <p className="auth-copy">{dictionary.adminLogin.copy}</p>
+        </div>
+
+        <p className="required-legend">{dictionary.adminLogin.requiredLegend}</p>
 
         {message ? (
           <p aria-live="polite" className="notice notice-success" role="status">
@@ -49,22 +56,22 @@ export default async function AdminLoginPage({ searchParams }: LoginPageProps) {
         <form action={loginAction} className="auth-form">
           <label className="field">
             <span className="field-label">
-              E-post <span aria-hidden="true" className="required-mark">*</span>
-              <span className="sr-only"> påkravd</span>
+              {dictionary.adminLogin.email} <span aria-hidden="true" className="required-mark">*</span>
+              <span className="sr-only"> {dictionary.common.requiredField}</span>
             </span>
             <input autoComplete="email" name="email" type="email" required />
           </label>
 
           <label className="field">
             <span className="field-label">
-              Passord <span aria-hidden="true" className="required-mark">*</span>
-              <span className="sr-only"> påkravd</span>
+              {dictionary.adminLogin.password} <span aria-hidden="true" className="required-mark">*</span>
+              <span className="sr-only"> {dictionary.common.requiredField}</span>
             </span>
             <input autoComplete="current-password" name="password" type="password" required />
           </label>
 
           <button className="button button-primary" type="submit">
-            Logg inn
+            {dictionary.adminLogin.submit}
           </button>
         </form>
       </section>

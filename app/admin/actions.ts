@@ -12,26 +12,39 @@ import {
   type CabinFieldErrors,
   type CabinFormState,
 } from "@/lib/cabin-form";
+import {
+  getDictionary,
+  type AppDictionary,
+} from "@/lib/i18n";
+import { getPreferredLanguage } from "@/lib/i18n-server";
 import { prisma } from "@/lib/prisma";
 import { removeStoredImage, saveImageFile } from "@/lib/uploads";
 
-function requiredTextField(label: string, max: number) {
+type ActionMessages = AppDictionary["actions"];
+
+function requiredTextField(requiredMessage: string, tooLongMessage: string, max: number) {
   return z
     .string()
     .trim()
-    .min(1, `${label} er påkravd.`)
-    .max(max, `${label} kan ikkje vere lengre enn ${max} teikn.`);
+    .min(1, requiredMessage)
+    .max(max, tooLongMessage);
 }
 
-function optionalTextField(label: string, max: number) {
-  return z.string().trim().max(max, `${label} kan ikkje vere lengre enn ${max} teikn.`);
+function optionalTextField(tooLongMessage: string, max: number) {
+  return z.string().trim().max(max, tooLongMessage);
 }
 
-function coordinateField(label: string, min: number, max: number) {
+function coordinateField(
+  requiredMessage: string,
+  invalidMessage: string,
+  rangeMessage: string,
+  min: number,
+  max: number,
+) {
   return z
     .string()
     .trim()
-    .min(1, `${label} er påkravd.`)
+    .min(1, requiredMessage)
     .transform((value, context) => {
       const normalized = value.replace(",", ".");
       const parsed = Number.parseFloat(normalized);
@@ -39,17 +52,17 @@ function coordinateField(label: string, min: number, max: number) {
       if (!Number.isFinite(parsed)) {
         context.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `${label} må vere eit gyldig tal.`,
+          message: invalidMessage,
         });
         return z.NEVER;
       }
 
       return parsed;
     })
-    .pipe(z.number().min(min, `${label} må vere mellom ${min} og ${max}.`).max(max, `${label} må vere mellom ${min} og ${max}.`));
+    .pipe(z.number().min(min, rangeMessage).max(max, rangeMessage));
 }
 
-function optionalIntegerField(label: string, min: number, max: number) {
+function optionalIntegerField(integerMessage: string, rangeMessage: string, min: number, max: number) {
   return z.string().trim().transform((value, context) => {
     if (!value) {
       return null;
@@ -58,7 +71,7 @@ function optionalIntegerField(label: string, min: number, max: number) {
     if (!/^-?\d+$/.test(value)) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
-        message: `${label} må vere eit heiltal.`,
+        message: integerMessage,
       });
       return z.NEVER;
     }
@@ -68,7 +81,7 @@ function optionalIntegerField(label: string, min: number, max: number) {
     if (parsed < min || parsed > max) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
-        message: `${label} må vere mellom ${min} og ${max}.`,
+        message: rangeMessage,
       });
       return z.NEVER;
     }
@@ -77,34 +90,48 @@ function optionalIntegerField(label: string, min: number, max: number) {
   });
 }
 
-const cabinSchema = z.object({
-  id: z
-    .string()
-    .trim()
-    .optional()
-    .transform((value) => (value && value.length > 0 ? value : undefined)),
-  slug: z
-    .string()
-    .trim()
-    .min(1, "Slug er påkravd.")
-    .max(60, "Slug kan ikkje vere lengre enn 60 teikn.")
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug må bruke små bokstavar, tal og bindestrek."),
-  name: requiredTextField("Hyttenamn", 120),
-  shortDescription: optionalTextField("Kort skildring", 280),
-  description: optionalTextField("Skildringa", 5000),
-  propertyInfo: optionalTextField("Eigedomsinformasjonen", 5000),
-  address: z
-    .string()
-    .trim()
-    .max(180, "Adresse kan ikkje vere lengre enn 180 teikn.")
-    .transform((value) => (value.length > 0 ? value : null)),
-  latitude: coordinateField("Breiddegrad", -90, 90),
-  longitude: coordinateField("Lengdegrad", -180, 180),
-  yearBuilt: optionalIntegerField("Byggeår", 1800, 2100),
-  sleeps: optionalIntegerField("Sengeplassar", 0, 50),
-  areaSqm: optionalIntegerField("Areal", 0, 3000),
-  isPublished: z.boolean(),
-});
+function createCabinSchema(messages: ActionMessages) {
+  return z.object({
+    id: z
+      .string()
+      .trim()
+      .optional()
+      .transform((value) => (value && value.length > 0 ? value : undefined)),
+    slug: z
+      .string()
+      .trim()
+      .min(1, messages.slugRequired)
+      .max(60, messages.slugTooLong)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, messages.slugInvalid),
+    name: requiredTextField(messages.nameRequired, messages.nameTooLong, 120),
+    shortDescription: optionalTextField(messages.shortDescriptionTooLong, 280),
+    description: optionalTextField(messages.descriptionTooLong, 5000),
+    propertyInfo: optionalTextField(messages.propertyInfoTooLong, 5000),
+    address: z
+      .string()
+      .trim()
+      .max(180, messages.addressTooLong)
+      .transform((value) => (value.length > 0 ? value : null)),
+    latitude: coordinateField(
+      messages.latitudeRequired,
+      messages.latitudeInvalid,
+      messages.latitudeRange,
+      -90,
+      90,
+    ),
+    longitude: coordinateField(
+      messages.longitudeRequired,
+      messages.longitudeInvalid,
+      messages.longitudeRange,
+      -180,
+      180,
+    ),
+    yearBuilt: optionalIntegerField(messages.yearBuiltInteger, messages.yearBuiltRange, 1800, 2100),
+    sleeps: optionalIntegerField(messages.sleepsInteger, messages.sleepsRange, 0, 50),
+    areaSqm: optionalIntegerField(messages.areaInteger, messages.areaRange, 0, 3000),
+    isPublished: z.boolean(),
+  });
+}
 
 function adminUrl(kind: "error" | "message", message: string) {
   return `/admin?${new URLSearchParams({
@@ -144,16 +171,16 @@ function toFieldErrors(error: z.ZodError): CabinFieldErrors {
   return fieldErrors;
 }
 
-function parseCabinForm(formData: FormData) {
+function parseCabinForm(formData: FormData, messages: ActionMessages) {
   const values = cabinFormValuesFromFormData(formData);
-  const parsed = cabinSchema.safeParse(values);
+  const parsed = createCabinSchema(messages).safeParse(values);
 
   if (!parsed.success) {
     return {
       success: false as const,
       state: createCabinFormStateFromValues(values, {
         errors: toFieldErrors(parsed.error),
-        formError: "Rett opp dei markerte felta og prøv igjen.",
+        formError: messages.fixMarkedFields,
       }),
     };
   }
@@ -176,11 +203,12 @@ function revalidateCabinPaths(slug: string, previousSlug?: string) {
 }
 
 export async function loginAction(formData: FormData) {
+  const messages = getDictionary(await getPreferredLanguage()).actions;
   const email = readString(formData, "email").trim().toLowerCase();
   const password = readString(formData, "password");
 
   if (!email || !password) {
-    redirect(adminLoginUrl("error", "Skriv inn både e-post og passord."));
+    redirect(adminLoginUrl("error", messages.loginMissingCredentials));
   }
 
   const admin = await prisma.adminUser.findUnique({
@@ -190,16 +218,17 @@ export async function loginAction(formData: FormData) {
   });
 
   if (!admin || !(await compare(password, admin.passwordHash))) {
-    redirect(adminLoginUrl("error", "Feil e-post eller passord."));
+    redirect(adminLoginUrl("error", messages.loginInvalidCredentials));
   }
 
   await createAdminSession(admin.id);
-  redirect(adminUrl("message", "Innlogginga var vellukka."));
+  redirect(adminUrl("message", messages.loginSuccess));
 }
 
 export async function logoutAction() {
+  const messages = getDictionary(await getPreferredLanguage()).actions;
   await clearAdminSession();
-  redirect(adminLoginUrl("message", "Du er logga ut."));
+  redirect(adminLoginUrl("message", messages.logoutSuccess));
 }
 
 export async function createCabinAction(
@@ -207,7 +236,8 @@ export async function createCabinAction(
   formData: FormData,
 ): Promise<CabinFormState> {
   await requireAdmin();
-  const parsed = parseCabinForm(formData);
+  const messages = getDictionary(await getPreferredLanguage()).actions;
+  const parsed = parseCabinForm(formData, messages);
 
   if (!parsed.success) {
     return parsed.state;
@@ -229,9 +259,9 @@ export async function createCabinAction(
   if (existingSlug) {
     return createCabinFormStateFromValues(values, {
       errors: {
-        slug: "Slug er allereie i bruk.",
+        slug: messages.slugInUse,
       },
-      formError: "Vel ein annan slug før du lagrar.",
+      formError: messages.chooseDifferentSlug,
     });
   }
 
@@ -243,7 +273,7 @@ export async function createCabinAction(
   });
 
   revalidateCabinPaths(cabin.slug);
-  redirect(adminUrl("message", "Ny hytte er lagd til."));
+  redirect(adminUrl("message", messages.cabinCreated));
 }
 
 export async function updateCabinAction(
@@ -251,7 +281,8 @@ export async function updateCabinAction(
   formData: FormData,
 ): Promise<CabinFormState> {
   await requireAdmin();
-  const parsed = parseCabinForm(formData);
+  const messages = getDictionary(await getPreferredLanguage()).actions;
+  const parsed = parseCabinForm(formData, messages);
 
   if (!parsed.success) {
     return parsed.state;
@@ -262,7 +293,7 @@ export async function updateCabinAction(
 
   if (!id) {
     return createCabinFormStateFromValues(values, {
-      formError: "Mangar hytte-ID for oppdatering.",
+      formError: messages.missingCabinIdUpdate,
     });
   }
 
@@ -277,7 +308,7 @@ export async function updateCabinAction(
 
   if (!existingCabin) {
     return createCabinFormStateFromValues(values, {
-      formError: "Hytta finst ikkje lenger.",
+      formError: messages.cabinMissing,
     });
   }
 
@@ -296,9 +327,9 @@ export async function updateCabinAction(
   if (conflictingSlug) {
     return createCabinFormStateFromValues(values, {
       errors: {
-        slug: "Slug er allereie i bruk av ei anna hytte.",
+        slug: messages.slugInUseOther,
       },
-      formError: "Vel ein unik slug før du lagrar.",
+      formError: messages.chooseUniqueSlug,
     });
   }
 
@@ -310,15 +341,16 @@ export async function updateCabinAction(
   });
 
   revalidateCabinPaths(data.slug, existingCabin.slug);
-  redirect(adminUrl("message", "Hytta er oppdatert."));
+  redirect(adminUrl("message", messages.cabinUpdated));
 }
 
 export async function deleteCabinAction(formData: FormData) {
   await requireAdmin();
+  const messages = getDictionary(await getPreferredLanguage()).actions;
   const id = readString(formData, "id");
 
   if (!id) {
-    redirect(adminUrl("error", "Mangar hytte-ID for sletting."));
+    redirect(adminUrl("error", messages.missingCabinIdDelete));
   }
 
   const cabin = await prisma.cabin.findUnique({
@@ -336,7 +368,7 @@ export async function deleteCabinAction(formData: FormData) {
   });
 
   if (!cabin) {
-    redirect(adminUrl("error", "Hytta finst ikkje lenger."));
+    redirect(adminUrl("error", messages.cabinMissing));
   }
 
   await prisma.cabin.delete({
@@ -350,11 +382,12 @@ export async function deleteCabinAction(formData: FormData) {
   revalidatePath("/");
   revalidatePath("/admin");
   revalidatePath(`/hytter/${cabin.slug}`);
-  redirect(adminUrl("message", "Hytta er sletta."));
+  redirect(adminUrl("message", messages.cabinDeleted));
 }
 
 export async function uploadCabinImageAction(formData: FormData) {
   await requireAdmin();
+  const messages = getDictionary(await getPreferredLanguage()).actions;
 
   const cabinId = readString(formData, "cabinId");
   const altText = readString(formData, "altText").trim();
@@ -362,15 +395,15 @@ export async function uploadCabinImageAction(formData: FormData) {
   const image = formData.get("image");
 
   if (!cabinId) {
-    redirect(adminUrl("error", "Mangar hytte-ID for biletopplasting."));
+    redirect(adminUrl("error", messages.missingCabinIdUpload));
   }
 
   if (!(image instanceof File) || image.size === 0) {
-    redirect(adminUrl("error", "Vel ei biletfil før du lastar opp."));
+    redirect(adminUrl("error", messages.selectImageFirst));
   }
 
   if (!altText) {
-    redirect(adminUrl("error", "Alt-tekst er påkravd for bilete."));
+    redirect(adminUrl("error", messages.altTextRequired));
   }
 
   const cabin = await prisma.cabin.findUnique({
@@ -388,7 +421,7 @@ export async function uploadCabinImageAction(formData: FormData) {
   });
 
   if (!cabin) {
-    redirect(adminUrl("error", "Hytta finst ikkje lenger."));
+    redirect(adminUrl("error", messages.cabinMissing));
   }
 
   const src = await saveImageFile(image);
@@ -404,16 +437,17 @@ export async function uploadCabinImageAction(formData: FormData) {
   });
 
   revalidateCabinPaths(cabin.slug);
-  redirect(adminUrl("message", "Biletet er lasta opp."));
+  redirect(adminUrl("message", messages.imageUploaded));
 }
 
 export async function deleteCabinImageAction(formData: FormData) {
   await requireAdmin();
+  const messages = getDictionary(await getPreferredLanguage()).actions;
 
   const imageId = readString(formData, "imageId");
 
   if (!imageId) {
-    redirect(adminUrl("error", "Mangar bilet-ID for sletting."));
+    redirect(adminUrl("error", messages.missingImageIdDelete));
   }
 
   const image = await prisma.cabinImage.findUnique({
@@ -431,7 +465,7 @@ export async function deleteCabinImageAction(formData: FormData) {
   });
 
   if (!image) {
-    redirect(adminUrl("error", "Biletet finst ikkje lenger."));
+    redirect(adminUrl("error", messages.imageMissing));
   }
 
   await prisma.cabinImage.delete({
@@ -442,5 +476,5 @@ export async function deleteCabinImageAction(formData: FormData) {
 
   await removeStoredImage(image.src);
   revalidateCabinPaths(image.cabin.slug);
-  redirect(adminUrl("message", "Biletet er sletta."));
+  redirect(adminUrl("message", messages.imageDeleted));
 }

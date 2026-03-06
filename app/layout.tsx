@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
 
+import { getLanguageOption } from "@/lib/i18n";
+import { getPreferredLanguage } from "@/lib/i18n-server";
 import { SITE_TITLE } from "@/lib/site-config";
 
 export const metadata: Metadata = {
@@ -19,13 +21,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const language = await getPreferredLanguage();
+  const languageOption = getLanguageOption(language);
+
   return (
-    <html lang="nn">
+    <html lang={languageOption.htmlLang}>
       <body>{children}</body>
     </html>
   );

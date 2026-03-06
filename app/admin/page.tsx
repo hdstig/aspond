@@ -13,9 +13,12 @@ import {
 } from "@/app/admin/actions";
 import { AdminCabinForm } from "@/components/admin-cabin-form";
 import { ConfirmForm } from "@/components/confirm-form";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { requireAdmin } from "@/lib/auth";
 import { toCabinFormValues } from "@/lib/cabin-form";
 import { getAllCabins } from "@/lib/data";
+import { getDictionary, type AppLanguage } from "@/lib/i18n";
+import { getPreferredLanguage } from "@/lib/i18n-server";
 
 type AdminPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -25,7 +28,8 @@ function getMessageValue(value: string | string[] | undefined) {
   return typeof value === "string" ? value : null;
 }
 
-function CabinEditor({ cabin }: { cabin: CabinCard }) {
+function CabinEditor({ cabin, language }: { cabin: CabinCard; language: AppLanguage }) {
+  const dictionary = getDictionary(language);
   const values = toCabinFormValues(cabin);
 
   return (
@@ -35,16 +39,23 @@ function CabinEditor({ cabin }: { cabin: CabinCard }) {
           <h2>{cabin.name}</h2>
           <p>{cabin.slug}</p>
         </div>
-        <div className="status-chip">{cabin.isPublished ? "Publisert" : "Kladd"}</div>
+        <div className="status-chip">
+          {cabin.isPublished ? dictionary.common.publishedStatus : dictionary.common.draftStatus}
+        </div>
       </div>
 
-      <AdminCabinForm formAction={updateCabinAction} submitLabel="Lagre endringar" values={values} />
+      <AdminCabinForm
+        formAction={updateCabinAction}
+        language={language}
+        submitLabel={dictionary.admin.saveChanges}
+        values={values}
+      />
 
       <section className="image-admin-section">
         <div className="section-heading section-heading-tight">
           <div>
-            <p className="eyebrow">Bilete</p>
-            <h3>Galleri</h3>
+            <p className="eyebrow">{dictionary.admin.imageEyebrow}</p>
+            <h3>{dictionary.admin.imageTitle}</h3>
           </div>
         </div>
 
@@ -52,24 +63,24 @@ function CabinEditor({ cabin }: { cabin: CabinCard }) {
           <input name="cabinId" type="hidden" value={cabin.id} />
           <label className="field">
             <span className="field-label">
-              Biletfil <span aria-hidden="true" className="required-mark">*</span>
-              <span className="sr-only"> påkravd</span>
+              {dictionary.admin.imageFile} <span aria-hidden="true" className="required-mark">*</span>
+              <span className="sr-only"> {dictionary.common.requiredField}</span>
             </span>
             <input accept="image/*" name="image" required type="file" />
           </label>
           <label className="field">
             <span className="field-label">
-              Alt-tekst <span aria-hidden="true" className="required-mark">*</span>
-              <span className="sr-only"> påkravd</span>
+              {dictionary.admin.altText} <span aria-hidden="true" className="required-mark">*</span>
+              <span className="sr-only"> {dictionary.common.requiredField}</span>
             </span>
             <input name="altText" required type="text" />
           </label>
           <label className="field field-full">
-            <span className="field-label">Bilettekst</span>
+            <span className="field-label">{dictionary.admin.caption}</span>
             <input name="caption" type="text" />
           </label>
           <button className="button button-secondary" type="submit">
-            Last opp bilete
+            {dictionary.admin.uploadImage}
           </button>
         </form>
 
@@ -86,30 +97,30 @@ function CabinEditor({ cabin }: { cabin: CabinCard }) {
                 />
                 <figcaption>
                   <strong>{image.altText}</strong>
-                  <span>{image.caption ?? "Ingen bilettekst"}</span>
+                  <span>{image.caption ?? dictionary.admin.noCaption}</span>
                 </figcaption>
                 <form action={deleteCabinImageAction}>
                   <input name="imageId" type="hidden" value={image.id} />
                   <button className="button button-ghost" type="submit">
-                    Slett bilete
+                    {dictionary.admin.deleteImage}
                   </button>
                 </form>
               </figure>
             ))
           ) : (
-            <p className="muted-text">Ingen bilete lasta opp enno.</p>
+            <p className="muted-text">{dictionary.admin.noImagesYet}</p>
           )}
         </div>
       </section>
 
       <ConfirmForm
         className="danger-zone"
-        confirmMessage={`Er du sikker på at du vil slette hytta "${cabin.name}"? Dette kan ikkje angrast.`}
+        confirmMessage={dictionary.admin.deleteCabinConfirm(cabin.name)}
         formAction={deleteCabinAction}
       >
         <input name="id" type="hidden" value={cabin.id} />
         <button className="button button-danger" type="submit">
-          Slett hytte
+          {dictionary.admin.deleteCabin}
         </button>
       </ConfirmForm>
     </article>
@@ -117,6 +128,8 @@ function CabinEditor({ cabin }: { cabin: CabinCard }) {
 }
 
 export default async function AdminPage({ searchParams }: AdminPageProps) {
+  const language = await getPreferredLanguage();
+  const dictionary = getDictionary(language);
   const admin = await requireAdmin();
   const cabins = await getAllCabins();
   const resolvedSearchParams = searchParams ? await searchParams : {};
@@ -125,23 +138,26 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
 
   return (
     <main className="admin-shell">
+      <div className="page-toolbar">
+        <LanguageSwitcher label={dictionary.languageSwitcher.label} language={language} />
+      </div>
+
       <header className="admin-header">
         <div>
-          <p className="eyebrow">Adminområde</p>
-          <h1>Hytter på Aspond</h1>
+          <p className="eyebrow">{dictionary.admin.eyebrow}</p>
+          <h1>{dictionary.admin.title}</h1>
           <p className="admin-copy">
-            Innlogga som {admin.name} ({admin.email}). Her kan du leggje til hytter, justere
-            koordinatar, søkje opp adresser og administrere bilete.
+            {dictionary.admin.signedInAs(admin.name, admin.email)} {dictionary.admin.headerCopy}
           </p>
         </div>
 
         <div className="admin-header-actions">
           <Link className="button button-secondary" href="/">
-            Sjå offentleg side
+            {dictionary.common.viewPublicSite}
           </Link>
           <form action={logoutAction}>
             <button className="button button-ghost" type="submit">
-              Logg ut
+              {dictionary.common.logout}
             </button>
           </form>
         </div>
@@ -161,17 +177,16 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       <section className="admin-card">
         <div className="section-heading section-heading-tight">
           <div>
-            <p className="eyebrow">Ny registrering</p>
-            <h2>Legg til ny hytte</h2>
+            <p className="eyebrow">{dictionary.admin.newEyebrow}</p>
+            <h2>{dictionary.admin.newTitle}</h2>
           </div>
-          <p className="section-copy">
-            Berre hyttenamn, slug og posisjon er påkravde. Andre felt kan fyllast ut seinare.
-          </p>
+          <p className="section-copy">{dictionary.admin.newCopy}</p>
         </div>
 
         <AdminCabinForm
           formAction={createCabinAction}
-          submitLabel="Opprett hytte"
+          language={language}
+          submitLabel={dictionary.admin.createCabin}
           values={toCabinFormValues()}
         />
       </section>
@@ -179,21 +194,18 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       <section className="admin-list">
         <div className="section-heading section-heading-tight">
           <div>
-            <p className="eyebrow">Eksisterande innhald</p>
-            <h2>Rediger hytter</h2>
+            <p className="eyebrow">{dictionary.admin.existingEyebrow}</p>
+            <h2>{dictionary.admin.existingTitle}</h2>
           </div>
-          <p className="section-copy">
-            Endringar vert lagra direkte i databasen. Lokalt opplasta bilete vert lagt i{" "}
-            <code>public/uploads</code>.
-          </p>
+          <p className="section-copy">{dictionary.admin.existingCopy}</p>
         </div>
 
         {cabins.length > 0 ? (
-          cabins.map((cabin) => <CabinEditor cabin={cabin} key={cabin.id} />)
+          cabins.map((cabin) => <CabinEditor cabin={cabin} key={cabin.id} language={language} />)
         ) : (
           <div className="empty-state">
-            <h3>Ingen hytter registrerte enno</h3>
-            <p>Bruk skjemaet over for å opprette den første hytta.</p>
+            <h3>{dictionary.admin.emptyTitle}</h3>
+            <p>{dictionary.admin.emptyBody}</p>
           </div>
         )}
       </section>
