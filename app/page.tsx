@@ -2,23 +2,29 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { IslandMapShell } from "@/components/island-map-shell";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { getCabinShortDescription } from "@/lib/cabin-content";
 import { getPublicCabins } from "@/lib/data";
-import { SITE_TAGLINE, SITE_TITLE } from "@/lib/site-config";
+import { getDictionary, type AppLanguage } from "@/lib/i18n";
+import { getPreferredLanguage } from "@/lib/i18n-server";
+import { SITE_TITLE } from "@/lib/site-config";
 import type { CabinCard } from "@/lib/types";
 
-function formatCapacity(total: number) {
-  return `${total} sengeplassar`;
-}
-
-function PublicCabinCard({ cabin }: { cabin: CabinCard }) {
-  const shortDescription = getCabinShortDescription(cabin.shortDescription);
+function PublicCabinCard({
+  cabin,
+  language,
+}: {
+  cabin: CabinCard;
+  language: AppLanguage;
+}) {
+  const dictionary = getDictionary(language);
+  const shortDescription = getCabinShortDescription(cabin.shortDescription, language);
 
   return (
     <article className="catalog-card">
       <div className="catalog-image-wrap">
         <Image
-          alt={cabin.images[0]?.altText ?? `Bilete av ${cabin.name}`}
+          alt={cabin.images[0]?.altText ?? dictionary.common.imageOf(cabin.name)}
           className="catalog-image"
           fill
           sizes="(max-width: 720px) 100vw, (max-width: 980px) 50vw, 33vw"
@@ -30,12 +36,12 @@ function PublicCabinCard({ cabin }: { cabin: CabinCard }) {
         <h3>{cabin.name}</h3>
         <p>{shortDescription}</p>
         <div className="catalog-meta">
-          {cabin.sleeps ? <span>Plass til {cabin.sleeps}</span> : null}
-          {cabin.areaSqm ? <span>{cabin.areaSqm} m2</span> : null}
-          {cabin.yearBuilt ? <span>Bygd {cabin.yearBuilt}</span> : null}
+          {cabin.sleeps ? <span>{dictionary.common.sleeps(cabin.sleeps)}</span> : null}
+          {cabin.areaSqm ? <span>{dictionary.common.area(cabin.areaSqm)}</span> : null}
+          {cabin.yearBuilt ? <span>{dictionary.common.built(cabin.yearBuilt)}</span> : null}
         </div>
         <Link className="text-link" href={`/hytter/${cabin.slug}`}>
-          Les meir
+          {dictionary.common.readMore}
         </Link>
       </div>
     </article>
@@ -43,27 +49,33 @@ function PublicCabinCard({ cabin }: { cabin: CabinCard }) {
 }
 
 export default async function HomePage() {
+  const language = await getPreferredLanguage();
+  const dictionary = getDictionary(language);
   const cabins = await getPublicCabins();
   const totalSleeps = cabins.reduce((sum, cabin) => sum + (cabin.sleeps ?? 0), 0);
   const cabinsWithImages = cabins.filter((cabin) => cabin.images.length > 0).length;
 
   return (
     <main className="page-shell">
+      <div className="page-toolbar">
+        <LanguageSwitcher
+          label={dictionary.languageSwitcher.label}
+          language={language}
+        />
+      </div>
+
       <section className="hero-section">
         <div className="hero-copy">
-          <p className="eyebrow">Offentleg oversikt</p>
+          <p className="eyebrow">{dictionary.home.overviewEyebrow}</p>
           <h1>{SITE_TITLE}</h1>
-          <p className="hero-lead">{SITE_TAGLINE}</p>
-          <p className="hero-text">
-            Klikk på markørane i kartet for å opne informasjon om kvar hytte. Kvar hytte har eiga
-            detaljside med tekst, eigedomsinformasjon og bilete.
-          </p>
+          <p className="hero-lead">{dictionary.home.heroLead}</p>
+          <p className="hero-text">{dictionary.home.heroText}</p>
           <div className="hero-actions">
             <a className="button button-primary" href="#kartet">
-              Opne kartet
+              {dictionary.common.openMap}
             </a>
             <Link className="button button-secondary" href="/admin/login">
-              Admin
+              {dictionary.common.admin}
             </Link>
           </div>
         </div>
@@ -71,65 +83,50 @@ export default async function HomePage() {
         <div className="hero-panel">
           <div className="hero-stat">
             <span className="hero-stat-value">{cabins.length}</span>
-            <span className="hero-stat-label">publiserte hytter</span>
+            <span className="hero-stat-label">{dictionary.common.publishedCabinsLabel}</span>
           </div>
           <div className="hero-stat">
             <span className="hero-stat-value">{cabinsWithImages}</span>
-            <span className="hero-stat-label">med bilete</span>
+            <span className="hero-stat-label">{dictionary.common.withImagesLabel}</span>
           </div>
           <div className="hero-stat">
-            <span className="hero-stat-value">{formatCapacity(totalSleeps)}</span>
-            <span className="hero-stat-label">samla kapasitet</span>
+            <span className="hero-stat-value">{dictionary.common.totalCapacityValue(totalSleeps)}</span>
+            <span className="hero-stat-label">{dictionary.common.totalCapacityLabel}</span>
           </div>
-          <p className="hero-note">
-            Offentleg lesing krev ikkje innlogging. Redigering og opplasting er avgrensa til
-            administratorar.
-          </p>
+          <p className="hero-note">{dictionary.home.heroNote}</p>
         </div>
       </section>
 
       <section className="overview-strip">
         <article className="overview-card">
-          <h2>Planlagt for enkel bruk</h2>
-          <p>
-            Kartet fungerer som hovudinngang, medan listene og detaljsidene gjer det lett å lese
-            meir om kvar eigedom.
-          </p>
+          <h2>{dictionary.home.simpleTitle}</h2>
+          <p>{dictionary.home.simpleBody}</p>
         </article>
         <article className="overview-card">
-          <h2>Adminområde</h2>
-          <p>
-            Administratorar kan registrere nye hytter, justere koordinatar, oppdatere tekst og
-            laste opp lokale biletfiler.
-          </p>
+          <h2>{dictionary.home.adminTitle}</h2>
+          <p>{dictionary.home.adminBody}</p>
         </article>
         <article className="overview-card">
-          <h2>Lokal lagring</h2>
-          <p>
-            Denne MVP-en lagrar data i SQLite og bilete i <code>public/uploads</code>, slik at det
-            er enkelt å starte lokalt.
-          </p>
+          <h2>{dictionary.home.storageTitle}</h2>
+          <p>{dictionary.home.storageBody}</p>
         </article>
       </section>
 
       <section className="map-section" id="kartet">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Kart og informasjon</p>
-            <h2>Hytter på Aspond</h2>
+            <p className="eyebrow">{dictionary.home.mapEyebrow}</p>
+            <h2>{dictionary.home.mapTitle}</h2>
           </div>
-          <p className="section-copy">
-            Vel ein markør i kartet eller klikk på ei hytte i lista. Sidepanelet viser bilete,
-            nøkkeldata og lenkje vidare til den fulle eigedomssida.
-          </p>
+          <p className="section-copy">{dictionary.home.mapCopy}</p>
         </div>
 
         {cabins.length > 0 ? (
-          <IslandMapShell cabins={cabins} />
+          <IslandMapShell cabins={cabins} language={language} />
         ) : (
           <div className="empty-state">
-            <h3>Ingen hytter er publiserte enno</h3>
-            <p>Logg inn som admin for å leggje inn den første hytta.</p>
+            <h3>{dictionary.home.mapEmptyTitle}</h3>
+            <p>{dictionary.home.mapEmptyBody}</p>
           </div>
         )}
       </section>
@@ -138,14 +135,14 @@ export default async function HomePage() {
         <section className="catalog-section">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">Oversikt</p>
-              <h2>Publiserte hytter</h2>
+              <p className="eyebrow">{dictionary.home.catalogEyebrow}</p>
+              <h2>{dictionary.home.catalogTitle}</h2>
             </div>
           </div>
 
           <div className="catalog-grid">
             {cabins.map((cabin) => (
-              <PublicCabinCard cabin={cabin} key={cabin.id} />
+              <PublicCabinCard cabin={cabin} key={cabin.id} language={language} />
             ))}
           </div>
         </section>

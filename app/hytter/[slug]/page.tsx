@@ -2,12 +2,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { LanguageSwitcher } from "@/components/language-switcher";
 import {
   getCabinDescription,
   getCabinPropertyInfo,
   getCabinShortDescription,
 } from "@/lib/cabin-content";
 import { getCabinBySlug } from "@/lib/data";
+import { getDictionary } from "@/lib/i18n";
+import { getPreferredLanguage } from "@/lib/i18n-server";
 
 type CabinPageProps = {
   params: Promise<{
@@ -20,6 +23,8 @@ function DetailPill({ children }: { children: React.ReactNode }) {
 }
 
 export default async function CabinPage({ params }: CabinPageProps) {
+  const language = await getPreferredLanguage();
+  const dictionary = getDictionary(language);
   const { slug } = await params;
   const cabin = await getCabinBySlug(slug);
 
@@ -28,29 +33,30 @@ export default async function CabinPage({ params }: CabinPageProps) {
   }
 
   const heroImage = cabin.images[0]?.src ?? "/demo/aspond-neset.svg";
-  const heroAlt = cabin.images[0]?.altText ?? `Bilete av ${cabin.name}`;
-  const shortDescription = getCabinShortDescription(cabin.shortDescription);
-  const description = getCabinDescription(cabin.description);
-  const propertyInfo = getCabinPropertyInfo(cabin.propertyInfo);
+  const heroAlt = cabin.images[0]?.altText ?? dictionary.common.imageOf(cabin.name);
+  const shortDescription = getCabinShortDescription(cabin.shortDescription, language);
+  const description = getCabinDescription(cabin.description, language);
+  const propertyInfo = getCabinPropertyInfo(cabin.propertyInfo, language);
 
   return (
     <main className="detail-shell">
       <div className="detail-topbar">
         <Link className="text-link" href="/">
-          Tilbake til kartet
+          {dictionary.common.backToMap}
         </Link>
+        <LanguageSwitcher label={dictionary.languageSwitcher.label} language={language} />
       </div>
 
       <section className="detail-hero-card">
         <div className="detail-hero-copy">
-          <p className="eyebrow">Hytte og eigedom</p>
+          <p className="eyebrow">{dictionary.detail.eyebrow}</p>
           <h1>{cabin.name}</h1>
           <p className="detail-lead">{shortDescription}</p>
           <div className="detail-pill-row">
             {cabin.address ? <DetailPill>{cabin.address}</DetailPill> : null}
-            {cabin.yearBuilt ? <DetailPill>Bygd {cabin.yearBuilt}</DetailPill> : null}
-            {cabin.sleeps ? <DetailPill>Plass til {cabin.sleeps}</DetailPill> : null}
-            {cabin.areaSqm ? <DetailPill>{cabin.areaSqm} m2</DetailPill> : null}
+            {cabin.yearBuilt ? <DetailPill>{dictionary.common.built(cabin.yearBuilt)}</DetailPill> : null}
+            {cabin.sleeps ? <DetailPill>{dictionary.common.sleeps(cabin.sleeps)}</DetailPill> : null}
+            {cabin.areaSqm ? <DetailPill>{dictionary.common.area(cabin.areaSqm)}</DetailPill> : null}
           </div>
         </div>
         <div className="detail-hero-media">
@@ -67,12 +73,12 @@ export default async function CabinPage({ params }: CabinPageProps) {
 
       <section className="detail-grid">
         <article className="detail-card">
-          <h2>Om hytta</h2>
+          <h2>{dictionary.detail.aboutCabinTitle}</h2>
           <p>{description}</p>
         </article>
 
         <article className="detail-card">
-          <h2>Om eigedomen</h2>
+          <h2>{dictionary.detail.aboutPropertyTitle}</h2>
           <p>{propertyInfo}</p>
         </article>
       </section>
@@ -80,8 +86,8 @@ export default async function CabinPage({ params }: CabinPageProps) {
       <section className="gallery-section">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Galleri</p>
-            <h2>Bilete frå hytta</h2>
+            <p className="eyebrow">{dictionary.detail.galleryEyebrow}</p>
+            <h2>{dictionary.detail.galleryTitle}</h2>
           </div>
         </div>
 
@@ -102,8 +108,8 @@ export default async function CabinPage({ params }: CabinPageProps) {
             ))
           ) : (
             <div className="empty-state">
-              <h3>Ingen bilete enno</h3>
-              <p>Administrator kan laste opp bilete frå adminområdet.</p>
+              <h3>{dictionary.detail.noImagesTitle}</h3>
+              <p>{dictionary.detail.noImagesBody}</p>
             </div>
           )}
         </div>
