@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { prisma } from "@/lib/prisma";
@@ -75,6 +75,31 @@ function decodePayload(token: string | undefined): SessionPayload | null {
   }
 }
 
+async function shouldUseSecureCookie() {
+  const headerStore = await headers();
+  const forwardedProto = headerStore.get("x-forwarded-proto");
+
+  if (forwardedProto) {
+    return forwardedProto.split(",")[0]?.trim().toLowerCase() === "https";
+  }
+
+  for (const headerName of ["origin", "referer"]) {
+    const value = headerStore.get(headerName);
+
+    if (!value) {
+      continue;
+    }
+
+    try {
+      return new URL(value).protocol === "https:";
+    } catch {
+      continue;
+    }
+  }
+
+  return false;
+}
+
 export async function createAdminSession(userId: string) {
   const expiresAt = Date.now() + SESSION_TTL_MS;
   const payload = encodePayload({
@@ -83,10 +108,11 @@ export async function createAdminSession(userId: string) {
   });
   const token = `${payload}.${signValue(payload)}`;
   const cookieStore = await cookies();
+  const secure = await shouldUseSecureCookie();
 
   cookieStore.set(SESSION_COOKIE, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure,
     sameSite: "lax",
     path: "/",
     expires: new Date(expiresAt),
@@ -95,10 +121,11 @@ export async function createAdminSession(userId: string) {
 
 export async function clearAdminSession() {
   const cookieStore = await cookies();
+  const secure = await shouldUseSecureCookie();
 
   cookieStore.set(SESSION_COOKIE, "", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure,
     sameSite: "lax",
     path: "/",
     expires: new Date(0),

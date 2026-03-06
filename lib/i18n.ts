@@ -261,7 +261,7 @@ const DICTIONARY: Record<AppLanguage, AppDictionary> = {
         "Administratorar kan registrere nye hytter, justere koordinatar, oppdatere tekst og laste opp lokale biletfiler.",
       storageTitle: "Lokal lagring",
       storageBody:
-        "Denne MVP-en lagrar data i SQLite og bilete i public/uploads, slik at det er enkelt å starte lokalt.",
+        "Denne MVP-en lagrar data i SQLite lokalt og brukar PostgreSQL i Docker, medan bilete ligg i public/uploads.",
       mapEyebrow: "Kart og informasjon",
       mapTitle: "Hytter på Aspond",
       mapCopy:
@@ -455,7 +455,7 @@ const DICTIONARY: Record<AppLanguage, AppDictionary> = {
         "Administratorer kan registrere nye hytter, justere koordinater, oppdatere tekst og laste opp lokale bildefiler.",
       storageTitle: "Lokal lagring",
       storageBody:
-        "Denne MVP-en lagrer data i SQLite og bilder i public/uploads, slik at det er enkelt å starte lokalt.",
+        "Denne MVP-en lagrer data i SQLite lokalt og bruker PostgreSQL i Docker, mens bilder ligger i public/uploads.",
       mapEyebrow: "Kart og informasjon",
       mapTitle: "Hytter på Aspond",
       mapCopy:
@@ -650,7 +650,7 @@ const DICTIONARY: Record<AppLanguage, AppDictionary> = {
         "Admin-olbmot sáhttet registreret ođđa hyttáid, muddet koordinátaid, ođasmahttit teavstta ja viežžat báikkálaš govvafáillaid.",
       storageTitle: "Báikkálaš vurken",
       storageBody:
-        "Dát MVP vurke dieđuid SQLite:s ja govvaid public/uploads:s, vai álggahit báikkálaččat lea álki.",
+        "Dát MVP vurke dieđuid SQLite:s báikkálaččat ja geavaha PostgreSQL:a Dockeris, ja govvadat leat public/uploads:s.",
       mapEyebrow: "Kárta ja dieđut",
       mapTitle: "Hyttat Aspond:s",
       mapCopy:
@@ -843,7 +843,7 @@ const DICTIONARY: Record<AppLanguage, AppDictionary> = {
         "Administrators can register new cabins, adjust coordinates, update text, and upload local image files.",
       storageTitle: "Local storage",
       storageBody:
-        "This MVP stores data in SQLite and images in public/uploads, making local startup straightforward.",
+        "This MVP stores data in SQLite locally and uses PostgreSQL in Docker, while images live in public/uploads.",
       mapEyebrow: "Map and information",
       mapTitle: "Cabins on Aspond",
       mapCopy:

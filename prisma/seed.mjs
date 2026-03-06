@@ -1,12 +1,59 @@
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { hash } from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
 
-const prisma = new PrismaClient({
-  adapter: new PrismaBetterSqlite3({
-    url: process.env.DATABASE_URL || "file:./prisma/dev.db",
-  }),
-});
+const databaseUrl = process.env.DATABASE_URL || "file:./prisma/dev.db";
+
+function inferDatabaseProvider(url) {
+  if (url.startsWith("file:") || url === ":memory:") {
+    return "sqlite";
+  }
+
+  if (url.startsWith("postgresql:") || url.startsWith("postgres:")) {
+    return "postgresql";
+  }
+
+  throw new Error(`Unsupported DATABASE_URL: ${url}`);
+}
+
+function resolveSqlitePath(url) {
+  const filePath = url.replace(/^file:/, "");
+
+  if (filePath === ":memory:") {
+    return filePath;
+  }
+
+  return path.isAbsolute(filePath) ? filePath : path.resolve(process.cwd(), filePath);
+}
+
+function createPrismaClient(url, provider) {
+  if (provider === "sqlite") {
+    const resolvedPath = resolveSqlitePath(url);
+
+    if (resolvedPath !== ":memory:") {
+      mkdirSync(path.dirname(resolvedPath), {
+        recursive: true,
+      });
+    }
+
+    return new PrismaClient({
+      adapter: new PrismaBetterSqlite3({
+        url,
+      }),
+    });
+  }
+
+  return new PrismaClient({
+    adapter: new PrismaPg({
+      connectionString: url,
+    }),
+  });
+}
+
+const prisma = createPrismaClient(databaseUrl, inferDatabaseProvider(databaseUrl));
 
 const adminName = process.env.ADMIN_BOOTSTRAP_NAME || "Aspond Admin";
 const adminEmail = (process.env.ADMIN_BOOTSTRAP_EMAIL || "admin@aspond.local").toLowerCase();
