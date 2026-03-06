@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-labelledby="title desc">
+  <title id="title">Sundet bryggehytte</title>
+  <desc id="desc">Stilisert illustrasjon av ei hytte nær bryggja.</desc>
+  <defs>
+    <linearGradient id="dawn" x1="0%" x2="100%" y1="0%" y2="100%">
+      <stop offset="0%" stop-color="#f9d4c0" />
+      <stop offset="100%" stop-color="#e0edf4" />
+    </linearGradient>
+  </defs>
+  <rect width="800" height="520" fill="url(#dawn)" />
+  <path d="M0 338C128 320 211 338 306 360C429 389 543 392 646 350C706 326 754 298 800 280V520H0Z" fill="#7ea08a" />
+  <path d="M0 398C155 388 282 430 420 448C551 466 664 460 800 424V520H0Z" fill="#32596b" />
+  <rect x="248" y="216" width="308" height="136" rx="8" fill="#faf5ec" />
+  <path d="M224 238L402 144L582 238V258H224Z" fill="#8e4f42" />
+  <rect x="288" y="250" width="56" height="54" fill="#cde6ef" />
+  <rect x="360" y="250" width="56" height="54" fill="#cde6ef" />
+  <rect x="432" y="250" width="56" height="54" fill="#cde6ef" />
+  <rect x="506" y="250" width="30" height="102" fill="#ab7956" />
+  <path d="M192 352H582L632 388H242Z" fill="#d4c1a5" />
+  <path d="M572 366H770V382H572Z" fill="#816753" />
+  <path d="M620 382H786V396H620Z" fill="#816753" />
+</svg>

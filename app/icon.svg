@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title>Aspond hyttekart</title>
+  <defs>
+    <linearGradient id="sea" x1="0%" x2="100%" y1="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f766e" />
+      <stop offset="100%" stop-color="#158a81" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#fff7eb" />
+  <path
+    d="M12 36c8-12 16-18 25-18 7 0 12 3 18 9-5 7-8 14-17 20-11 7-22 4-26-11Z"
+    fill="url(#sea)"
+    opacity="0.9"
+  />
+  <path d="M23 37h18v11H23Z" fill="#fff7eb" />
+  <path d="M21 37l11-9 11 9" fill="none" stroke="#b14b35" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" />
+  <circle cx="48" cy="18" r="5" fill="#f4b183" />
+</svg>

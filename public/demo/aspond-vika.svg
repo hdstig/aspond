@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-labelledby="title desc">
+  <title id="title">Vika-hytta</title>
+  <desc id="desc">Stilisert illustrasjon av ei lys hytte ved sjøen.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0%" x2="0%" y1="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffd7a8" />
+      <stop offset="100%" stop-color="#f5f0e8" />
+    </linearGradient>
+  </defs>
+  <rect width="800" height="520" fill="url(#sky)" />
+  <path d="M0 375C111 345 205 340 308 358C423 378 520 423 630 408C706 397 763 369 800 350V520H0Z" fill="#7a9a8f" />
+  <path d="M0 410C96 391 192 400 306 428C440 460 567 470 800 430V520H0Z" fill="#406568" />
+  <rect x="250" y="208" width="280" height="146" rx="8" fill="#f7efe2" />
+  <path d="M220 232L392 140L566 232V250H220Z" fill="#9b5748" />
+  <rect x="292" y="248" width="60" height="54" fill="#c3d6d7" />
+  <rect x="370" y="248" width="60" height="54" fill="#c3d6d7" />
+  <rect x="448" y="248" width="44" height="106" fill="#a66b4e" />
+  <path d="M210 354H556L598 392H250Z" fill="#d3c1a9" />
+  <circle cx="610" cy="180" r="36" fill="#fff2d4" />
+</svg>

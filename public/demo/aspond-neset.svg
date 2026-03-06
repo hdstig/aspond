@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-labelledby="title desc">
+  <title id="title">Neset-stua</title>
+  <desc id="desc">Stilisert illustrasjon av ei mindre hytte ved eit nes.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0%" x2="0%" y1="0%" y2="100%">
+      <stop offset="0%" stop-color="#dae7f7" />
+      <stop offset="100%" stop-color="#eef5ec" />
+    </linearGradient>
+  </defs>
+  <rect width="800" height="520" fill="url(#bg)" />
+  <path d="M0 326C95 312 168 337 242 362C338 394 446 406 541 366C622 332 699 282 800 250V520H0Z" fill="#9db68b" />
+  <path d="M0 400C138 378 220 411 352 444C472 474 624 471 800 430V520H0Z" fill="#3d6270" />
+  <rect x="292" y="222" width="214" height="120" rx="7" fill="#f4ebe0" />
+  <path d="M266 244L402 168L536 244V260H266Z" fill="#6d6d78" />
+  <rect x="320" y="252" width="46" height="48" fill="#c8e0ee" />
+  <rect x="378" y="252" width="46" height="48" fill="#c8e0ee" />
+  <rect x="438" y="252" width="38" height="90" fill="#8c5d47" />
+  <path d="M230 342H530L564 368H272Z" fill="#d5cab3" />
+  <circle cx="152" cy="166" r="28" fill="#f2f7ff" />
+  <circle cx="204" cy="112" r="18" fill="#f2f7ff" />
+</svg>

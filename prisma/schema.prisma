@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Cabin {
+  id               String       @id @default(cuid())
+  slug             String       @unique
+  name             String
+  shortDescription String
+  description      String
+  propertyInfo     String
+  address          String?
+  latitude         Float
+  longitude        Float
+  yearBuilt        Int?
+  sleeps           Int?
+  areaSqm          Int?
+  isPublished      Boolean      @default(true)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  images           CabinImage[]
+
+  @@index([isPublished])
+  @@index([name])
+}
+
+model CabinImage {
+  id        String   @id @default(cuid())
+  cabinId    String
+  src        String
+  altText    String
+  caption    String?
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  cabin      Cabin    @relation(fields: [cabinId], references: [id], onDelete: Cascade)
+
+  @@index([cabinId, sortOrder])
+}

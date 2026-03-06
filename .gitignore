@@ -1,0 +1,14 @@
+node_modules
+# Keep environment variables out of version control
+.env
+.playwright-cli
+output
+dev.db
+
+/generated/prisma
+.next
+prisma/dev.db
+prisma/dev.db-journal
+prisma/dev.db-wal
+prisma/dev.db-shm
+public/uploads
