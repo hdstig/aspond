@@ -1,20 +1,35 @@
 services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aspond}
+      POSTGRES_USER: ${POSTGRES_USER:-aspond}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aspond}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aspond} -d ${POSTGRES_DB:-aspond}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
   app:
     build: .
     ports:
       - "3000:3000"
     volumes:
-      # SQLite database lives outside the container so it survives rebuilds
-      - db-data:/data
       # Uploaded cabin images also need to persist
       - uploads:/app/public/uploads
     env_file:
       - .env
     environment:
-      # Override DATABASE_URL to point at the persistent volume
-      - DATABASE_URL=file:/data/aspond.db
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-aspond}:${POSTGRES_PASSWORD:-aspond}@db:5432/${POSTGRES_DB:-aspond}
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
-  db-data:
+  postgres-data:
   uploads:

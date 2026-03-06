@@ -3,13 +3,33 @@
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
+function inferDatabaseProvider(databaseUrl: string) {
+  if (databaseUrl.startsWith("file:") || databaseUrl === ":memory:") {
+    return "sqlite";
+  }
+
+  if (databaseUrl.startsWith("postgresql:") || databaseUrl.startsWith("postgres:")) {
+    return "postgresql";
+  }
+
+  throw new Error(`Unsupported DATABASE_URL for Prisma config: ${databaseUrl}`);
+}
+
+const databaseUrl = process.env["DATABASE_URL"] ?? "file:./prisma/dev.db";
+const databaseProvider = inferDatabaseProvider(databaseUrl);
+
+process.env["DATABASE_URL"] = databaseUrl;
+
 export default defineConfig({
-  schema: "prisma/schema.prisma",
+  schema:
+    databaseProvider === "postgresql"
+      ? "prisma/schema.postgres.prisma"
+      : "prisma/schema.sqlite.prisma",
   migrations: {
     path: "prisma/migrations",
     seed: "node prisma/seed.mjs",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    url: databaseUrl,
   },
 });

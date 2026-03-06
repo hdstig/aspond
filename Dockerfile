@@ -3,6 +3,13 @@ FROM node:22-alpine AS deps
 WORKDIR /app
 
 COPY package*.json ./
+COPY prisma ./prisma
+COPY prisma.config.ts ./prisma.config.ts
+
+# prisma generate runs during npm ci via postinstall and needs a provider/url,
+# but not a real database connection during the image build.
+ENV DATABASE_URL=postgresql://aspond:aspond@localhost:5432/aspond
+
 RUN npm ci
 
 # Stage 2: build the Next.js app
@@ -14,9 +21,9 @@ COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# DATABASE_URL is only needed at runtime; provide a dummy value so Next.js
-# can resolve Prisma types during the build without a real database.
-ENV DATABASE_URL=file:/tmp/build-dummy.db
+# DATABASE_URL is only needed at runtime; provide a dummy PostgreSQL URL so
+# Prisma generation stays aligned with the Docker deployment target.
+ENV DATABASE_URL=postgresql://aspond:aspond@localhost:5432/aspond
 
 RUN npm run build
 
@@ -36,12 +43,13 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder /app/scripts ./scripts
 COPY --from=builder /app/package.json ./package.json
 
-# Persistent directories: /data for the SQLite file, public/uploads for images
-RUN mkdir -p /data /app/public/uploads \
- && chown -R nextjs:nodejs /data /app/public/uploads
+# Persistent directory for uploaded images
+RUN mkdir -p /app/public/uploads \
+ && chown -R nextjs:nodejs /app/public/uploads
 
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
